@@ -1,0 +1,117 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brown Lab · Image analysis</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#203e36;font:16px/1.45 system-ui,sans-serif}main{max-width:1370px;padding:22px 3%;margin:auto}
+header,.row,nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header{margin-bottom:20px}h1,h2,p{margin:0}h1{font-size:24px;letter-spacing:-1px}h2{font-size:18px}small,.muted{font-size:14px;color:#586e65}
+button,input{font:inherit;color:inherit}button{border:1px solid #ced9d2;background:white;border-radius:8px;font-size:14px;padding:9px 13px;font-weight:600;cursor:pointer}button:hover:enabled{background:#edf5ef}button:disabled{opacity:.45;cursor:default}.primary{background:#205e4b;color:white;border-color:#205e4b}.primary:hover:enabled{background:#164534}.space{flex:1}
+section,aside{background:white;border:1px solid #dbe2db;border-radius:15px;padding:20px}#setup{max-width:650px;margin:6vh auto;padding:32px}#setup h2{font-size:25px;margin-bottom:8px}.fields{display:grid;grid-template-columns:1.4fr 1fr 1fr;align-items:center;gap:14px;margin:24px 0}input[type=number]{width:100%;padding:10px;border-radius:7px;border:1px solid #c6d4cc}input[type=checkbox]{accent-color:#205e4b;width:16px;height:16px;vertical-align:middle}label{display:block;margin:12px 0;font-size:14px}#start{width:100%;margin-top:16px;padding:13px}
+#layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px}.viewer{padding:0;overflow:hidden;display:flex;flex-direction:column}nav{padding:12px}#stage{position:relative;flex:1;min-height:450px;background:#192e29;display:grid;place-items:center;color:white}canvas{position:absolute;inset:0;touch-action:none;cursor:crosshair}#empty{text-align:center;z-index:1}#empty button{color:#205e4b;margin:12px}aside>*{margin-bottom:12px}aside button{width:100%}#pct{font-size:43px;letter-spacing:-2px;color:#854b28;font-weight:650}#settings{padding:12px 0;border-top:1px solid #dde3df;font-size:14px;white-space:pre-line}#message{color:#9e351b;font-weight:550;margin:10px 0}#log{margin-top:16px;overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;text-align:left}th,td{padding:10px;border-bottom:1px solid #e4eae6}#filename{overflow-wrap:anywhere;padding:10px 15px}.mark{display:grid;grid-template-columns:repeat(2,12px);gap:3px;transform:rotate(-10deg)}i{background:#874622;height:12px;border-radius:3px}i:nth-child(2){background:#cb986b}i:nth-child(3){background:#4a816c}i:last-child{background:#234637}
+[hidden]{display:none!important}@media(max-width:820px){#layout{grid-template-columns:1fr}#setup{padding:18px}#stage{min-height:380px}}
+</style>
+<main><header><div class="mark"><i></i><i></i><i></i><i></i></div><h1>Brown Lab</h1><small>Offline image analysis</small><div class="space"></div><button id="new" hidden>New session</button><button id="export" class="primary" disabled>Export CSV (0)</button></header>
+<div id="message" role="alert"></div>
+<section id="setup"><h2>Define brown for this session</h2><p class="muted">Set the HSV ranges before opening your first image. Every measurement in this session will use the same settings.</p>
+<form id="form"><div class="fields"><b>Channel</b><small>Minimum</small><small>Maximum</small>
+<span>Hue °</span><input aria-label="Minimum hue" type="number" min="0" max="360" required value="15"><input aria-label="Maximum hue" type="number" min="0" max="360" required value="60">
+<span>Saturation %</span><input aria-label="Minimum saturation" type="number" min="0" max="100" required value="18"><input aria-label="Maximum saturation" type="number" min="0" max="100" required value="100">
+<span>Value %</span><input aria-label="Minimum value" type="number" min="0" max="100" required value="0"><input aria-label="Maximum value" type="number" min="0" max="100" required value="100"></div>
+<label><input type="checkbox" id="strict" checked> Exclude the lower saturation boundary</label>
+<label><input type="checkbox" id="order" checked> Require red &gt; green &gt; blue</label>
+<p class="muted">Other bounds are inclusive. The RGB rule restricts hue to above 0° and below 60°. Neutral gray pixels never count as brown.</p>
+<button id="start" class="primary">Lock settings and start</button></form></section>
+<div id="work" hidden><div id="layout"><section class="viewer">
+<nav><button class="primary" id="open">Open image</button><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/bmp" hidden><button id="undo">Undo</button><button id="clear">Clear</button><div class="space"></div><button id="minus">−</button><button id="fit">Fit</button><button id="plus">+</button></nav>
+<div id="stage"><div id="empty">Select a local photo to begin.<br><button id="choose">Choose image</button></div><canvas id="view"></canvas></div>
+<div id="filename" class="muted">JPEG, PNG, WebP or BMP</div></section>
+<aside><h2>Brown coverage</h2><div id="pct">—</div><p class="muted" id="counts">Awaiting measurement</p>
+<label><input id="overlay" type="checkbox" checked> Highlight brown in teal</label>
+<div class="row"><b id="points">0 points</b><div class="space"></div><small id="zoom"></small></div>
+<p id="hint" class="muted"></p>
+<button id="finish">Finish polygon</button><button id="save" class="primary">Record measurement</button>
+<div id="settings"></div><small>Drag points to adjust. Shift + drag to pan. Use the wheel to zoom.</small></aside></div>
+<section id="log"><div class="row"><h2>Recorded measurements</h2><span class="space"></span><small>Backed up in the sessions folder</small></div><table><thead><tr><th>Image</th><th>Points</th><th>Proportion brown</th><th>Coverage</th></tr></thead><tbody id="rows"></tbody></table></section></div></main>
+<script>
+const $=id=>document.getElementById(id),view=$('view'),ctx=view.getContext('2d'),src=document.createElement('canvas'),mask=document.createElement('canvas'),sc=src.getContext('2d',{willReadFrequently:true});
+let session,pts=[],result=null,saved=false,busy=false,w=0,h=0,name='',zoom=1,dx=0,dy=0,s=1,ox=0,oy=0,drag=-1,pan=null;
+async function api(op,arg=null){
+ const r=await fetch(location.pathname+op,{method:'POST',body:arg instanceof Blob?arg:JSON.stringify(arg)});
+ if(!r.ok)throw Error(await r.text());return r
+}
+async function task(fn){
+ if(busy)return;busy=true;$('message').textContent='';document.querySelector('main').inert=true;
+ try{await fn()}catch(e){$('message').textContent=e.message;window.scrollTo(0,0)}
+ finally{busy=false;document.querySelector('main').inert=false;render()}
+}
+async function state(op='state',arg=null){
+ session=await (await api(op,arg)).json();let a=session.settings;
+ $('setup').hidden=!!a;$('work').hidden=$('new').hidden=!a;
+ if(!a)return;
+ $('settings').textContent='Locked settings\nHue '+a[0]+'° – '+a[1]+'°\nSaturation '+(a[6]?'> ':'≥ ')+a[2]+'% to '+a[3]+'%\nValue '+a[4]+'% – '+a[5]+'%\nRGB order '+(a[7]?'R > G > B':'off');
+ $('rows').replaceChildren();
+ for(const [file,count,p] of session.rows){let tr=$('rows').insertRow();for(let val of [file,count,p.toFixed(8),(100*p).toFixed(3)+'%'])tr.insertCell().textContent=val}
+ $('export').disabled=!session.rows.length;$('export').textContent='Export CSV ('+session.rows.length+')'
+}
+$('form').onsubmit=e=>{e.preventDefault();let a=Array.from(document.querySelectorAll('input[type=number]'),x=>+x.value);task(()=>state('lock',[...a,$('strict').checked,$('order').checked]))};
+$('new').onclick=()=>{if(confirm('Start a new session? Recorded rows remain in the sessions folder. Unrecorded outlines will be lost.'))task(async()=>{await state('new');location.reload()})};
+$('export').onclick=()=>task(async()=>{let a=document.createElement('a');a.href=URL.createObjectURL(await (await api('csv')).blob());a.download='Brown-'+session.id+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)});
+function reset(){pts=[];result=null;saved=false;$('message').textContent='';render()}
+$('open').onclick=$('choose').onclick=()=>{if(!pts.length||saved||confirm('Discard the unrecorded outline?'))$('file').click()};
+$('file').onchange=()=>{let file=$('file').files[0];$('file').value='';if(!file)return;task(async()=>{
+ let img=await createImageBitmap(file);if(img.width*img.height>99000000)throw Error('Image exceeds 99 megapixels.');
+ w=img.width;h=img.height;name=file.name;src.width=mask.width=w;src.height=mask.height=h;sc.drawImage(img,0,0);img.close();
+ $('filename').textContent=name+' · '+w+' × '+h+' px';zoom=1;dx=dy=0;reset()
+})};
+function render(){
+ $('empty').hidden=!!w;$('points').textContent=pts.length+' points';
+ $('undo').disabled=$('clear').disabled=!pts.length;$('finish').disabled=pts.length<3||!!result;
+ $('save').disabled=!result||saved;$('save').textContent=saved?'Recorded ✓':'Record measurement';
+ $('pct').textContent=result?(100*result.n/result.t).toFixed(3)+'%':'—';
+ $('counts').textContent=result?result.n.toLocaleString()+' brown / '+result.t.toLocaleString()+' total pixels':'Awaiting measurement';
+ $('hint').textContent=saved?'Open the next image or clear to measure another region.':result?'Record this result or add another point to refine it.':'Click around the outline in order. Finish with 3 or more points.';
+ draw()
+}
+function draw(){
+ const W=$('stage').clientWidth,H=$('stage').clientHeight,d=devicePixelRatio||1;
+ if(!W||!H)return;
+ view.width=Math.round(W*d);view.height=Math.round(H*d);view.style.width=W+'px';view.style.height=H+'px';ctx.setTransform(d,0,0,d,0,0);
+ if(!w)return;
+ s=Math.min((W-24)/w,(H-24)/h)*zoom;
+ let bx=Math.max(0,(w*s-W)/2+12),by=Math.max(0,(h*s-H)/2+12);
+ dx=Math.min(bx,Math.max(-bx,dx));dy=Math.min(by,Math.max(-by,dy));ox=(W-w*s)/2+dx;oy=(H-h*s)/2+dy;
+ $('zoom').textContent=Math.round(zoom*100)+'% of fit';ctx.imageSmoothingEnabled=s<2;
+ ctx.drawImage(src,ox,oy,w*s,h*s);if(result&&$('overlay').checked)ctx.drawImage(mask,ox,oy,w*s,h*s);
+ let xy=pts.map(([x,y])=>[ox+x*s,oy+y*s]);if(!xy.length)return;
+ ctx.beginPath();xy.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));if(result)ctx.closePath();
+ ctx.lineWidth=4;ctx.strokeStyle='#142d25';ctx.stroke();ctx.lineWidth=2;ctx.strokeStyle='#ffce54';ctx.stroke();
+ if(!result&&xy.length>=3){ctx.beginPath();ctx.moveTo(...xy.at(-1));ctx.lineTo(...xy[0]);ctx.setLineDash([4,5]);ctx.stroke();ctx.setLineDash([])}
+ xy.forEach(([x,y],i)=>{ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fillStyle=i?'#ffce54':'white';ctx.fill();ctx.strokeStyle='#133930';ctx.lineWidth=1;ctx.stroke()})
+}
+new ResizeObserver(draw).observe($('stage'));
+function pos(e){let r=view.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
+function point(x,y){return [Math.min(w,Math.max(0,Math.round((x-ox)/s))),Math.min(h,Math.max(0,Math.round((y-oy)/s)))]}
+function edit(){saved=false;result=null;$('message').textContent='';render()}
+view.onpointerdown=e=>{
+ if(!w||busy)return;let [x,y]=pos(e);view.setPointerCapture(e.pointerId);
+ if(e.shiftKey||e.button===1){pan=[x,y,dx,dy];return}
+ drag=pts.findIndex(([a,b])=>Math.hypot(ox+s*a-x,oy+s*b-y)<=5);
+ if(drag<0&&x>=ox&&x<=ox+w*s&&y>=oy&&y<=oy+h*s){pts.push(point(x,y));edit()}
+};
+view.onpointermove=e=>{if(busy)return;let [x,y]=pos(e);if(pan){dx=pan[2]+x-pan[0];dy=pan[3]+y-pan[1];draw()}else if(drag>=0){let p=point(x,y);if(String(p)!==String(pts[drag])){pts[drag]=p;edit()}}};
+view.onlostpointercapture=view.onpointerup=view.onpointercancel=()=>{pan=null;drag=-1};
+function magnify(f,x=0,y=0){let z=Math.min(128,Math.max(1,zoom*f));dx=x+(dx-x)*z/zoom;dy=y+(dy-y)*z/zoom;zoom=z;draw()}
+view.onwheel=e=>{if(!w)return;e.preventDefault();let [x,y]=pos(e);magnify(e.deltaY<0?1.25:.8,x-view.clientWidth/2,y-view.clientHeight/2)};
+$('plus').onclick=()=>magnify(1.5);$('minus').onclick=()=>magnify(1/1.5);$('fit').onclick=()=>{zoom=1;dx=dy=0;draw()};
+$('overlay').onchange=draw;$('undo').onclick=()=>{pts.pop();edit()};$('clear').onclick=()=>{if(saved||confirm('Clear the current outline?'))reset()};
+$('finish').onclick=()=>task(async()=>{
+ $('hint').textContent='Measuring original pixels in Python…';
+ let data=sc.getImageData(0,0,w,h).data;
+ let response=await api('measure',new Blob([JSON.stringify({w,h,name,points:pts})+'\n',data]));
+ let out=new Uint8Array(await response.arrayBuffer()),i=out.indexOf(10);
+ let [key,n,t]=JSON.parse(new TextDecoder().decode(out.subarray(0,i)));
+ let mc=mask.getContext('2d'),pixels=mc.createImageData(w,h);
+ for(let j=0;j<w*h;j++)if(out[i+1+j]){pixels.data[4*j+1]=242;pixels.data[4*j+2]=210;pixels.data[4*j+3]=200}
+ mc.putImageData(pixels,0,0);result={key,n,t}
+});
+$('save').onclick=()=>task(async()=>{await state('save',result.key);saved=true});
+if(location.protocol==='file:'){$('message').textContent='Launch Start.bat or run python brown.py to connect the offline Python engine.';$('start').disabled=true}else task(()=>state());
+</script></html>
