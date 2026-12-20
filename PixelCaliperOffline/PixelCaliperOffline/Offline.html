@@ -1,0 +1,143 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Pixel Caliper</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101317;color:#f5f7fa;font:16px system-ui,sans-serif;--edge:#30353d;--mint:#69e4c3}header,footer,.row,button,.tools,.step{display:flex;align-items:center}header,footer,.row{justify-content:space-between}header{height:74px;padding:0 28px;background:#191d23;border-bottom:1px solid var(--edge)}strong{font-size:20px;letter-spacing:-.7px}button,select{background:#242930;color:inherit;border:1px solid #393f47;border-radius:8px;padding:10px 15px;gap:9px;font:600 14px system-ui;cursor:pointer;justify-content:center}button:hover:enabled{filter:brightness(1.18)}button:disabled{opacity:.42;cursor:default}svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}.accent{background:var(--mint);color:#0c2923;border:0}.logo{background:var(--mint);color:#10251f;padding:6px;border-radius:8px;width:34px;height:34px}.tools{gap:12px}
+main{display:grid;grid-template-columns:1fr 335px;height:calc(100dvh - 74px);min-height:520px}section{display:flex;flex-direction:column;min-width:0}#board{flex:1;position:relative;background:radial-gradient(#2a3038 1px,transparent 1.2px) center/22px 22px;overflow:hidden}canvas{position:absolute;inset:0;touch-action:none;cursor:crosshair}#intro{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:radial-gradient(ellipse closest-side,#101317 28%,transparent 100%)}[hidden]{display:none!important}#diagram{width:min(355px,85%);height:auto;max-height:36%;stroke-width:2}h1{font-size:26px;letter-spacing:-.9px;margin:22px 0 8px}p{color:#aab2bf;line-height:1.55;margin:0;font-size:14px}#intro button{margin:23px 0 15px;padding:13px 24px}small,footer{font-size:13px;color:#99a3b1}footer{padding:10px 20px;border-top:1px solid var(--edge);background:#171b20;gap:10px}footer button{padding:6px;background:transparent;border:0}#scale{min-width:46px;text-align:center;font-variant-numeric:tabular-nums}
+aside{background:#191d23;border-left:1px solid var(--edge);padding:26px 23px;display:flex;flex-direction:column;gap:22px;overflow:auto}h2{font-size:18px;letter-spacing:-.45px;margin:0}.metric{padding:20px 0;border-bottom:1px solid var(--edge)}.metric span{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500}.metric i{position:relative;width:24px;height:2px;background:currentColor}.metric i:before,.metric i:after{content:'';position:absolute;top:-2px;background:currentColor;width:6px;height:6px;border-radius:50%}.metric i:after{right:0}b{font:500 17px monospace}b small{margin-left:6px}.step{background:#222830;border:1px solid #333a44;border-radius:10px;align-items:flex-start;gap:12px;padding:16px}.step svg{color:var(--mint);flex-shrink:0}.step p{margin-top:5px}.step strong{font-size:15px;letter-spacing:0}.actions{display:flex;gap:10px}.actions button{flex:1}#csv{margin-top:auto;padding:12px}#files{min-width:0;max-width:100%;width:100%}#info{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#error{color:#ffaf8a;font-size:14px}
+@media(max-width:760px){header{padding:0 14px;height:62px}strong{font-size:17px}main{display:block;height:auto}section{height:58dvh;min-height:370px}aside{padding:16px;gap:13px;border:0}.metric{padding:12px 0}footer{padding:7px 10px}.tools{gap:7px}h1{font-size:22px;margin-top:8px}#intro button{margin:12px 0}#diagram{max-height:33%}.step{order:-1}#files{order:-2}}
+.metric{padding:12px 0}aside{gap:16px}
+#guides{display:grid;gap:9px}#guides label{display:grid;grid-template-columns:64px 1fr 44px;gap:6px;font-size:14px;align-items:center}
+#guides input{min-width:0;width:100%;accent-color:currentColor;cursor:pointer}
+output{text-align:right;font-variant-numeric:tabular-nums}
+#defaults{font-size:13px;padding:4px 7px}
+</style>
+<header><div class=tools><svg class=logo viewBox="0 0 24 24"><path d="M3 21V3h18v5H8v13zM12 3v2m5-2v2M3 12h2m-2 5h2"/></svg><strong>Pixel Caliper</strong></div><button onclick="picker.click()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add images</button></header>
+<input hidden multiple type=file accept="image/*" id=picker>
+<main><section><div id=board><canvas id=c></canvas>
+<div id=intro>
+<svg id=diagram viewBox="0 0 360 190">
+<path d="M23 103 C62 26 150 19 225 42 S318 58 337 103 C313 154 234 171 165 163 S56 149 23 103Z" fill="#202b32" stroke="#66747f" stroke-width="1.5"/>
+<path stroke="#69e4c3" d="M23 103H337"/><g fill="#69e4c3" stroke="#10322a"><circle cx="23" cy="103" r="5"/><circle cx="337" cy="103" r="5"/></g>
+<g stroke="#ffb263"><path d="M86 50V149"/><path d="M86 29V164" stroke-dasharray="3 5" opacity=".6"/><circle fill="#ffb263" cx="86" cy="47" r="4"/><circle fill="#ffb263" cx="86" cy="151" r="4"/></g>
+<g stroke="#ba9aff"><path d="M274 56V150"/><path d="M274 29V164" stroke-dasharray="3 5" opacity=".6"/><circle fill="#ba9aff" cx="274" cy="56" r="4"/><circle fill="#ba9aff" cx="274" cy="151" r="4"/></g>
+<g stroke="none" font-size="14" font-weight="600" text-anchor="middle"><text fill="#ffb263" x="86" y="20">20%</text><text fill="#ba9aff" x="274" y="20">80%</text><text fill="#69e4c3" x="180" y="92">Width</text></g></svg>
+<h1>Measure an image</h1><p>Drop images here or paste from your clipboard</p><button class=accent onclick="picker.click()"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Choose images</button><small>PNG, JPG, WebP, BMP, GIF and more</small></div></div>
+<footer><span id=info>No image loaded</span><div class=tools><button id=minus aria-label="Zoom out">−</button><span id=scale>100%</span><button id=plus aria-label="Zoom in">+</button><button id=fit>Fit</button></div></footer></section>
+<aside><select hidden id=files aria-label="Current image"></select><div id=error hidden></div>
+<div id=guides><div class=row><h2>Guides</h2><button id=defaults>Reset to 20 / 80</button></div>
+<label style="color:#ffb263">First<input id=g1 type=range min=0 max=99 value=20><output id=o1>20%</output></label>
+<label style="color:#ba9aff">Second<input id=g2 type=range min=1 max=100 value=80><output id=o2>80%</output></label>
+<small id=guideNote>New images use these positions. Moving a guide requires fresh edge clicks.</small></div><div><h2>Measurements</h2><div id=metrics></div></div>
+<div class=step><svg viewBox="0 0 24 24"><path d="M4 3l6 17 3-7 7-3zM14 14l6 6"/></svg><div aria-live=polite><strong id=title></strong><p id=hint></p></div></div>
+<div class=actions><button id=undo><svg viewBox="0 0 24 24"><path d="M9 4L4 9l5 5M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button><button id=reset><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 9"/></svg>Reset</button></div>
+<button id=csv><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Export CSV</button></aside></main>
+<script>
+const $=id=>document.getElementById(id),ctx=c.getContext('2d'),colors=['#69e4c3','#ffb263','#ba9aff'],items=[]
+let current,img,P=[],z=1,X=0,Y=0,W,H,hover,drag,serial=0
+const add=(a,b,t=1)=>[a[0]+b[0]*t,a[1]+b[1]*t],sub=(a,b)=>add(a,b,-1),len=a=>Math.hypot(...a),dist=(a,b)=>len(sub(a,b)),screenPt=a=>add([X,Y],a,z),local=a=>[(a[0]-X)/z,(a[1]-Y)/z]
+// Session defaults are independent of each measured image's stored pair.
+let nextPair=[20,80],pair=nextPair
+function setPair(a,b){
+ if(a>=b||a<0||b>100)return
+ if(current && (pair[0]!==a||pair[1]!==b)){
+  if(P.length>(pair[0]===a?4:2))current.history.push({points:P,pair})
+  current.p=P=P.slice(0,pair[0]===a?4:2)
+  current.pair=[a,b]
+ }
+ pair=nextPair=[a,b]
+ hover=drag=null;ui()
+}
+g1.oninput=()=>setPair(Math.min(+g1.value,pair[1]-1),pair[1])
+g2.oninput=()=>setPair(pair[0],Math.max(+g2.value,pair[0]+1))
+defaults.onclick=()=>setPair(20,80)
+function axis(p,i){
+ let d=sub(p[1],p[0]),l=len(d)
+ return [add(p[0],d,pair[i<4?0:1]/100),[-d[1]/l,d[0]/l]]
+}
+function project(a,i){
+ if(i<2)return a
+ let [o,n]=axis(P,i),v=sub(a,o),t=v[0]*n[0]+v[1]*n[1]
+ n.forEach((u,k)=>{if(u){let lo=-o[k]/u,hi=([img.width,img.height][k]-o[k])/u;t=Math.max(Math.min(lo,hi),Math.min(Math.max(lo,hi),t))}})
+ return add(o,n,t)
+}
+function values(p){return [0,2,4].map(i=>p[i+1]?dist(p[i],p[i+1]).toFixed(2):'')}
+function pdIndex(p){
+ if(p.length<6 || !dist(p[0],p[1]))return ''
+ const proximal=dist(p[2],p[3])
+ return proximal > 1e-8 && dist(p[4],p[5])>1e-8 ? (dist(p[4],p[5])/proximal).toFixed(4) : ''
+}
+function ui(){
+ // The empty-state drawing illustrates the default pair only.
+ diagram.style.visibility=pair.join()==='20,80'?'visible':'hidden'
+ diagram.style.display=pair.join()==='20,80'?'':'none'
+ g1.value=pair[0];g2.value=pair[1];o1.textContent=pair[0]+'%';o2.textContent=pair[1]+'%'
+ guideNote.textContent='New images use '+nextPair.join('% and ')+'%. Moving a guide requires fresh edge clicks.'
+ let n=P.length,v=values(P),pd=pdIndex(P)
+ metrics.innerHTML=['Width','Length at '+pair[0]+'%','Length at '+pair[1]+'%'].map((a,i)=>'<div class="row metric"><span><i style="color:'+colors[i]+'"></i>'+a+'</span><b>'+(v[i]||'—')+'<small>px</small></b></div>').join('')
+ metrics.innerHTML+='<div class="row metric" title="Second length divided by first length"><span>PD index</span><b style="color:var(--mint)">'+(pd||'—')+'</b></div>'
+ $('title').textContent=n===6?'Measurements complete':n<2?'Set the width':'Measure at '+(pair[n<4?0:1]+'%')
+ hint.textContent=!img?'Choose an image, then click both ends of the width.':n===6?'Drag any endpoint to adjust it. Drag elsewhere to pan.':n<2?n?'Click the opposite end of the width.':'Click the first end of the width. This sets the 0% side.':'Click the '+(n%2?'second':'first')+' endpoint on the '+(n<4?'orange':'purple')+' guide.'
+ if(n===6&&!pd)hint.textContent='Separate the endpoints of each length to calculate PD.'
+ undo.disabled=!current?.history.length;reset.disabled=!n;csv.disabled=!items.some(a=>a.p.length>=2)
+ plus.disabled=minus.disabled=fit.disabled=!img
+ draw()
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);if(!img)return
+ scale.textContent=+(z*100).toFixed(1)+'%'
+ ctx.imageSmoothingEnabled=z<3;ctx.drawImage(img,X,Y,img.width*z,img.height*z)
+ function line(a,b,color,dash=[]){
+ ctx.beginPath();ctx.moveTo(...screenPt(a));ctx.lineTo(...screenPt(b));ctx.setLineDash(dash);ctx.strokeStyle='#0008';ctx.lineWidth=4;ctx.stroke();ctx.lineWidth=2;ctx.strokeStyle=color;ctx.stroke();ctx.setLineDash([])
+ }
+ function dot(a,color,r=5){ctx.beginPath();ctx.arc(...screenPt(a),r,0,7);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#101317';ctx.lineWidth=1.8;ctx.stroke()}
+ if(P.length>=2)for(let i of [2,4]){
+ let [o,n]=axis(P,i),col=colors[i/2],l=Math.hypot(img.width,img.height)
+ ctx.save();ctx.beginPath();ctx.rect(X,Y,img.width*z,img.height*z);ctx.clip();line(add(o,n,l),add(o,n,-l),col,[6,6]);ctx.restore()
+ let [x,y]=screenPt(o);ctx.fillStyle='#12171e';ctx.fillRect(x+7,y-24,40,20);ctx.fillStyle=col;ctx.font='bold 13px system-ui';ctx.fillText(pair[i===2?0:1]+'%',x+12,y-9)
+ }
+ for(let i=0;i<P.length;i+=2)if(P[i+1])line(P[i],P[i+1],colors[i/2])
+ P.forEach((a,i)=>dot(a,colors[i>>1]))
+ if(hover&&P.length<6&&!drag){let n=P.length,q=project(hover,n);if(n%2)line(P[n-1],q,colors[n>>1],[4,3]);dot(q,colors[n>>1],4)}
+}
+function fitView(){if(!img)return;z=Math.min((W-36)/img.width,(H-36)/img.height);X=(W-img.width*z)/2;Y=(H-img.height*z)/2;draw()}
+new ResizeObserver(()=>{W=board.clientWidth;H=board.clientHeight;let d=devicePixelRatio;c.width=W*d;c.height=H*d;c.style.width=W+'px';c.style.height=H+'px';ctx.setTransform(d,0,0,d,0,0);fitView()}).observe(board)
+function zoom(f,a=[W/2,H/2]){if(!img)return;let b=local(a);z=Math.min(150,Math.max(.001,z*f));[X,Y]=add(a,b,-z);hover=null;draw()}
+plus.onclick=()=>zoom(1.4);minus.onclick=()=>zoom(1/1.4);fit.onclick=fitView
+const point=e=>{let r=c.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]},inside=a=>a[0]>=0&&a[1]>=0&&a[0]<=img.width&&a[1]<=img.height
+c.onwheel=e=>{if(img){e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),point(e))}}
+function save(){current.pair=pair;current.history.push({points:P,pair});current.p=P=P.slice()}
+c.onpointerdown=e=>{if(!img||drag)return;let a=point(e);c.setPointerCapture(e.pointerId);drag={id:e.pointerId,a,X,Y,i:P.reduce((best,p,i)=>dist(screenPt(p),a)<(best<0?10:dist(screenPt(P[best]),a))?i:best,-1),m:false}}
+c.onpointermove=e=>{
+ if(!img)return;let a=point(e),b=local(a);hover=inside(b)?b:null
+ if(!drag){draw();return}
+ let d=drag;if(d.id!==e.pointerId)return
+ if(!d.m){if(dist(a,d.a)<3)return;d.m=true;if(d.i>=0)save()}
+ if(d.i<0){[X,Y]=add([d.X,d.Y],sub(a,d.a));draw();return}
+ if(!inside(b))return
+ let i=d.i;if(i<2&&P[1]&&dist(b,P[1-i])<.001)return
+ P[i]=project(b,i);if(i<2)P.length=Math.min(2,P.length)
+ ui()
+}
+c.onpointerup=e=>{if(!drag||e.pointerId!==drag.id)return;let a=local(point(e))
+ if(!drag.m&&inside(a)&&P.length<6){let q=project(a,P.length);if(!(P.length%2)||dist(P.at(-1),q)>.0001){save();P.push(q)}}
+ drag=hover=null;ui()}
+c.onpointercancel=()=>{drag=hover=null;draw()};c.onpointerleave=()=>{hover=null;draw()}
+undo.onclick=()=>{if(current?.history.length){let state=current.history.pop();P=current.p=state.points
+ if(state.points.length>2&&pair.join()!==state.pair.join())nextPair=state.pair
+ pair=current.pair=state.points.length>2?state.pair:pair;ui()}}
+reset.onclick=()=>{save();P=current.p=[];ui()}
+document.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo.click()}}
+async function show(i){
+ let id=++serial,a=items[i],picture=new Image(),url=URL.createObjectURL(a.file)
+ try{picture.src=url;await picture.decode();if(id!==serial)return
+ img=picture;current=a;P=a.p;pair=P.length?a.pair:nextPair;files.selectedIndex=i;intro.hidden=true;files.hidden=false;error.hidden=true;hover=drag=null
+ info.textContent=img.width+' × '+img.height+' px';fitView();ui()
+ }catch{if(id===serial){error.hidden=false;error.textContent='Could not open '+a.file.name+'. Try PNG or JPG.';files.selectedIndex=items.indexOf(current)}}finally{URL.revokeObjectURL(url)}
+}
+function loadImages(list){let i=items.length;for(let file of list){items.push({file,p:[],history:[]});files.add(new Option((items.length)+' · '+file.name))}if(items.length>i)show(i)}
+files.onchange=()=>show(files.selectedIndex);picker.onchange=()=>{loadImages(picker.files);picker.value=''}
+document.ondragover=e=>e.preventDefault();document.ondrop=e=>{e.preventDefault();loadImages(e.dataTransfer.files)}
+document.onpaste=e=>loadImages(e.clipboardData.files)
+csv.onclick=()=>{let rows=items.filter(a=>a.p.length>=2).map(a=>['"'+a.file.name.replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"',...a.pair,...values(a.p),pdIndex(a.p)].join(','))
+let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([['image,first_pct,second_pct,width_px,length_first_px,length_second_px,PD_index',...rows].join('\r\n')],{type:'text/csv'}));a.download='measurements.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+ui()
+</script></html>
